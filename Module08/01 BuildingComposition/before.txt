@@ -1,0 +1,437 @@
+var apartment = new Apartment("APT-001", "4B", 4, 85.5, 3, 2, 1500m, 3000m);
+
+apartment.ApplyDiscount(1200m, DateTime.UtcNow.AddMonths(2));
+apartment.MarkAsReserved();
+apartment.AssignTenant("TEN-101", "Alice Martin",
+    leaseStart: DateTime.UtcNow,
+    leaseEnd: DateTime.UtcNow.AddYears(1),
+    depositPaid: 3000m,
+    isRenewable: true);
+
+// Everything comes from one object — no clear ownership
+Console.WriteLine(apartment.Status);                   // StatusInfo responsibility
+Console.WriteLine(apartment.CurrentTenantName);        // LeaseInfo responsibility
+Console.WriteLine(apartment.GetEffectiveRent());       // PricingInfo responsibility
+Console.WriteLine(apartment.GetTotalMoveInCost());     // PricingInfo responsibility
+Console.WriteLine(apartment.GetRemainingLeaseDays());  // LeaseInfo responsibility
+
+public class Apartment
+{
+    // Identity 
+    public string ApartmentId { get; set; } = string.Empty;
+    public string? UnitNumber { get; set; }
+    public int Floor { get; set; }
+
+    // Physical Specs
+    public double AreaSqMeters { get; set; }
+    public int NumberOfRooms { get; set; }
+    public int NumberOfBathrooms { get; set; }
+    public bool IsFurnished { get; set; }
+    public bool HasBalcony { get; set; }
+    public bool HasParking { get; set; }
+    public int MaxOccupancy { get; set; }
+
+    // Financials & Pricing 
+    public decimal MonthlyRent { get; set; }
+    public decimal SecurityDeposit { get; set; }
+    public decimal MaintenanceFee { get; set; }
+    public decimal? DiscountedRent { get; set; }
+    public DateTime? DiscountExpiresOn { get; set; }
+
+    // ── Status & Availability ─────────────────────────────────────────────────
+    public string? Status { get; set; } // Available, Occupied, UnderMaintenance, Reserved
+    public DateTime? AvailableFrom { get; set; }
+    public DateTime? LastStatusChanged { get; set; }
+
+    // ── Lease Tracking ────────────────────────────────────────────────────────
+    public string? CurrentTenantId { get; set; }
+    public string? CurrentTenantName { get; set; }
+    public DateTime? LeaseStartDate { get; set; }
+    public DateTime? LeaseEndDate { get; set; }
+    public decimal? LeaseDepositPaid { get; set; }
+    public bool IsLeaseRenewable { get; set; }
+
+    // ── Maintenance Tracking ──────────────────────────────────────────────────
+    public bool IsUnderMaintenance { get; set; }
+    public string? MaintenanceDescription { get; set; }
+    public string? MaintenancePriority { get; set; } // Low, Medium, High, Emergency
+    public DateTime? MaintenanceStartDate { get; set; }
+    public DateTime? MaintenanceEndDate { get; set; }
+    public int MaintenanceCount { get; set; }
+    public DateTime? LastMaintenanceDate { get; set; }
+
+    // ── Amenities ─────────────────────────────────────────────────────────────
+    public bool HasAirConditioning { get; set; }
+    public bool HasHeating { get; set; }
+    public bool HasWasherDryer { get; set; }
+    public bool HasDishwasher { get; set; }
+    public bool HasElevatorAccess { get; set; }
+    public bool HasStorageUnit { get; set; }
+    public bool IsPetFriendly { get; set; }
+    public bool IsSmokingAllowed { get; set; }
+
+    public Apartment(string apartmentId, string unitNumber, int floor,
+                     double areaSqMeters, int numberOfRooms, int numberOfBathrooms,
+                     decimal monthlyRent, decimal securityDeposit)
+    {
+        ApartmentId = apartmentId;
+        UnitNumber = unitNumber;
+        Floor = floor;
+        AreaSqMeters = areaSqMeters;
+        NumberOfRooms = numberOfRooms;
+        NumberOfBathrooms = numberOfBathrooms;
+        MonthlyRent = monthlyRent;
+        SecurityDeposit = securityDeposit;
+        Status = "Available";
+        MaintenanceCount = 0;
+    }
+
+    //  Status & Availability Behaviors 
+
+    public bool IsAvailable()
+    {
+        return Status == "Available";
+    }
+
+    public bool WillBeAvailableBy(DateTime date)
+    {
+        return IsAvailable() || (AvailableFrom.HasValue && AvailableFrom.Value <= date);
+    }
+
+    public void UpdateStatus(string newStatus)
+    {
+        Status = newStatus;
+        LastStatusChanged = DateTime.UtcNow;
+    }
+
+    public void MarkAsAvailable(DateTime? availableFrom = null)
+    {
+        Status = "Available";
+        AvailableFrom = availableFrom ?? DateTime.UtcNow;
+        LastStatusChanged = DateTime.UtcNow;
+    }
+
+    public void MarkAsReserved(DateTime? reservedAt = null)
+    {
+        if (Status != "Available")
+        {
+            throw new InvalidOperationException($"Cannot reserve apartment '{UnitNumber}' with current status '{Status}'.");
+        }
+
+        Status = "Reserved";
+        LastStatusChanged = DateTime.UtcNow;
+    }
+
+    public void MarkAsUnderMaintenance(DateTime? startedAt = null)
+    {
+        if (Status == "UnderMaintenance")
+        {
+            return;
+        }
+
+        if (Status == "Reserved")
+        {
+            throw new InvalidOperationException($"Cannot move apartment '{UnitNumber}' to maintenance while reserved.");
+        }
+
+        Status = "UnderMaintenance";
+        LastStatusChanged = DateTime.UtcNow;
+    }
+
+    public void MarkAsOccupied(DateTime? occupiedAt = null)
+    {
+        if (Status == "Occupied")
+        {
+            return;
+        }
+
+
+        if (Status != "Reserved")
+        {
+            throw new InvalidOperationException($"Cannot occupy apartment '{UnitNumber}' from status '{Status}'.");
+        }
+
+        Status = "Occupied";
+        LastStatusChanged = DateTime.UtcNow;
+    }
+
+
+    public void CancelReservation()
+    {
+        if (Status != "Reserved")
+        {
+            throw new InvalidOperationException($"Apartment '{UnitNumber}' is not reserved.");
+        }
+
+        MarkAsAvailable();
+    }
+
+    public string GetStatusSummary()
+    {
+        return $"Unit {UnitNumber} is {Status}" + (AvailableFrom.HasValue ? $", available from {AvailableFrom.Value:d}" : string.Empty);
+    }
+
+
+    //  Lease Behaviors
+
+    public void AssignTenant(string tenantId, string tenantName,
+                             DateTime leaseStart, DateTime leaseEnd,
+                             decimal depositPaid, bool isRenewable = true)
+    {
+        if (!IsAvailable() && Status != "Reserved")
+        {
+            throw new InvalidOperationException($"Apartment '{UnitNumber}' is not available for lease.");
+        }
+
+        if (leaseEnd <= leaseStart)
+        {
+            throw new ArgumentException("Lease end date must be after start date.");
+        }
+
+        CurrentTenantId = tenantId;
+        CurrentTenantName = tenantName;
+        LeaseStartDate = leaseStart;
+        LeaseEndDate = leaseEnd;
+        LeaseDepositPaid = depositPaid;
+        IsLeaseRenewable = isRenewable;
+
+        UpdateStatus("Occupied");
+    }
+
+    public void TerminateLease()
+    {
+        if (Status != "Occupied")
+        {
+            throw new InvalidOperationException($"Apartment '{UnitNumber}' has no active lease to terminate.");
+        }
+
+        CurrentTenantId = null;
+        CurrentTenantName = null;
+        LeaseStartDate = null;
+        LeaseEndDate = null;
+        LeaseDepositPaid = null;
+        IsLeaseRenewable = false;
+
+        MarkAsAvailable();
+    }
+
+    public void RenewLease(DateTime newEndDate)
+    {
+        if (Status != "Occupied")
+        {
+            throw new InvalidOperationException($"Apartment '{UnitNumber}' has no active lease to renew.");
+        }
+
+        if (!IsLeaseRenewable)
+        {
+            throw new InvalidOperationException($"Lease for apartment '{UnitNumber}' is not marked as renewable.");
+        }
+
+        if (newEndDate <= LeaseEndDate)
+        {
+            throw new ArgumentException("New end date must be after the current lease end date.");
+        }
+
+        LeaseEndDate = newEndDate;
+    }
+
+    public bool HasActiveLease()
+    {
+        return Status == "Occupied" && CurrentTenantId != null && !IsLeaseExpired();
+    }
+
+    public bool IsLeaseExpired()
+    {
+        return LeaseEndDate.HasValue && LeaseEndDate.Value < DateTime.UtcNow;
+    }
+
+    public int? GetRemainingLeaseDays()
+    {
+        return LeaseEndDate.HasValue ? (int?)(LeaseEndDate.Value - DateTime.UtcNow).TotalDays : null;
+    }
+
+    public bool IsLeaseExpiringSoon(int withinDays = 30)
+    {
+        return LeaseEndDate.HasValue &&
+                LeaseEndDate.Value > DateTime.UtcNow &&
+                (LeaseEndDate.Value - DateTime.UtcNow).TotalDays <= withinDays;
+    }
+
+    //  Financials & Pricing Behaviors
+
+    public decimal GetEffectiveRent()
+    {
+        return HasActiveDiscount() ? DiscountedRent!.Value : MonthlyRent;
+    }
+
+    public void ApplyDiscount(decimal discountedRent, DateTime expiresOn)
+    {
+        if (discountedRent >= MonthlyRent)
+        {
+            throw new ArgumentException("Discounted rent must be less than the base rent.");
+        }
+
+        if (expiresOn <= DateTime.UtcNow)
+        {
+            throw new ArgumentException("Discount expiry date must be in the future.");
+        }
+
+        DiscountedRent = discountedRent;
+        DiscountExpiresOn = expiresOn;
+    }
+
+    public void RemoveDiscount()
+    {
+        DiscountedRent = null;
+        DiscountExpiresOn = null;
+    }
+
+    public bool HasActiveDiscount()
+    {
+        return DiscountedRent.HasValue &&
+               DiscountExpiresOn.HasValue &&
+               DiscountExpiresOn.Value >= DateTime.UtcNow;
+    }
+
+    public decimal GetDiscountAmount()
+    {
+        return HasActiveDiscount() ? MonthlyRent - DiscountedRent!.Value : 0;
+    }
+    public decimal GetTotalMoveInCost()
+    {
+        return GetEffectiveRent() + SecurityDeposit;
+    }
+    public decimal GetAnnualRevenue()
+    {
+        return GetEffectiveRent() * 12;
+    }
+    public decimal GetTotalMonthlyCost()
+    {
+        return GetEffectiveRent() + MaintenanceFee;
+    }
+
+    //  Maintenance Behaviors 
+
+    public void ScheduleMaintenance(string description,
+                                    string priority,
+                                    DateTime startDate,
+                                    DateTime? expectedEndDate = null)
+    {
+        if (Status == "Occupied" && priority != "Emergency")
+        {
+            throw new InvalidOperationException(
+                "Cannot schedule non-emergency maintenance while apartment is occupied.");
+        }
+
+        IsUnderMaintenance = true;
+        MaintenanceDescription = description;
+        MaintenancePriority = priority;
+        MaintenanceStartDate = startDate;
+        MaintenanceEndDate = expectedEndDate;
+
+        UpdateStatus("UnderMaintenance");
+    }
+
+    public void CompleteMaintenance()
+    {
+        if (!IsUnderMaintenance)
+        {
+            throw new InvalidOperationException($"Apartment '{UnitNumber}' has no active maintenance to complete.");
+        }
+
+        IsUnderMaintenance = false;
+        MaintenanceDescription = null;
+        MaintenanceEndDate = DateTime.UtcNow;
+        LastMaintenanceDate = DateTime.UtcNow;
+        MaintenanceCount++;
+
+        MarkAsAvailable();
+    }
+
+    public bool IsMaintenanceOverdue()
+    {
+        return IsUnderMaintenance &&
+               MaintenanceEndDate.HasValue &&
+               MaintenanceEndDate.Value < DateTime.UtcNow;
+    }
+
+    public int? GetMaintenanceDurationDays()
+    {
+        return MaintenanceStartDate.HasValue
+               ? (int?)(DateTime.UtcNow - MaintenanceStartDate.Value).TotalDays
+               : null;
+    }
+
+    public bool NeedsRoutineMaintenance(int intervalDays = 180)
+    {
+        return !IsUnderMaintenance &&
+                LastMaintenanceDate.HasValue &&
+                (DateTime.UtcNow - LastMaintenanceDate.Value).TotalDays >= intervalDays;
+    }
+
+    //  Physical Specs Behaviors 
+
+    public double GetAreaSqFeet()
+    {
+        return AreaSqMeters * 10.7639;
+    }
+
+    public bool CanAccommodate(int numberOfPeople)
+    {
+        return MaxOccupancy > 0 && numberOfPeople <= MaxOccupancy;
+    }
+
+    public double GetRentPerSqMeter()
+    {
+        return AreaSqMeters > 0
+               ? (double)(GetEffectiveRent() / (decimal)AreaSqMeters)
+               : 0;
+    }
+
+    //  Amenities Behaviors 
+
+    public List<string> GetAmenityList()
+    {
+        var list = new List<string>();
+        if (HasAirConditioning) list.Add("Air Conditioning");
+        if (HasHeating) list.Add("Heating");
+        if (HasWasherDryer) list.Add("Washer / Dryer");
+        if (HasDishwasher) list.Add("Dishwasher");
+        if (HasElevatorAccess) list.Add("Elevator Access");
+        if (HasStorageUnit) list.Add("Storage Unit");
+        if (IsPetFriendly) list.Add("Pet Friendly");
+        if (HasBalcony) list.Add("Balcony");
+        if (HasParking) list.Add("Parking");
+        if (IsSmokingAllowed) list.Add("Smoking Allowed");
+        return list;
+    }
+
+    public int GetAmenityCount()
+    {
+        return GetAmenityList().Count;
+    }
+
+    public bool MeetsRequirements(bool needsPets = false, bool needsParking = false, bool needsWasher = false)
+
+    {
+        return (!needsPets || IsPetFriendly) && (!needsParking || HasParking) && (!needsWasher || HasWasherDryer);
+    }
+
+    //  General / Summary 
+
+    public string GetDescription()
+    {
+        return $"Unit {UnitNumber} | Floor {Floor} | " +
+               $"{NumberOfRooms} bed / {NumberOfBathrooms} bath | " +
+               $"{AreaSqMeters} m² | " +
+               $"{(IsFurnished ? "Furnished" : "Unfurnished")} | " +
+               $"{GetEffectiveRent():C}/mo | " +
+               $"Amenities: {GetAmenityCount()} | " +
+               $"{Status}";
+    }
+
+    public override string ToString()
+    {
+        return GetDescription();
+    }
+}
