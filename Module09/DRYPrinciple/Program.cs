@@ -33,5 +33,6 @@ class Order
     {
         Id = id;
         Total = total;
+        
     }
 }
