@@ -1,0 +1,24 @@
+public class UserService
+{
+    public static void CreateUser(string name, string phone, string email)
+    {
+        // Save user (feature requirement)
+        DbContext.SaveUser(name, email);
+
+        // "We might need multiple notification channels later"
+        NotificationService.SendEmail(email, "Email: welcome on board!");
+        NotificationService.SendSMS(phone, "SMS: welcome on board");
+    }
+}
+
+class NotificationService
+{
+    public static void SendEmail(string email, string message)
+    {
+        Console.WriteLine($"An email to '{email}' has been sent");
+    }
+    public static void SendSMS(string phone, string message)
+    {
+        Console.WriteLine($"An sms to '{phone}' has been sent");
+    }
+}
