@@ -1,0 +1,64 @@
+using System;
+
+while (true)
+{
+    Console.Clear();
+
+    Console.WriteLine("""
+                        Today's Menu
+                        ------------
+                        1. Chicken
+                        2. Vegetarian
+                        3. Mexican
+                        0. Exit
+                        """);
+
+    if (!int.TryParse(Console.ReadLine(), out var choice) || choice == 0)
+        break;
+
+    Pizza? pizza = null;
+
+    switch (choice)
+    {
+        case 1: pizza = new Chicken(); break;
+        case 2: pizza = new Vegetarian(); break;
+        case 3: pizza = new Mexican(); break;
+        default: pizza = null; break;
+    }
+
+    if (pizza is not null)
+    {
+        Console.WriteLine(pizza);
+        Console.WriteLine("Press any key...");
+        Console.ReadKey();
+    }
+}
+
+class Pizza
+{
+    public virtual string Title => "Pizza";
+    public virtual decimal Price => 10m;
+
+    public override string ToString()
+    {
+       return $"\n{Title}\n\tPrice: {Price:C}";
+    }
+}
+
+class Chicken : Pizza
+{
+    public override string Title => $"{base.Title} Chicken";
+    public override decimal Price => base.Price + 6m;
+}
+
+class Vegetarian : Pizza
+{
+    public override string Title => $"{base.Title} Vegetarian";
+    public override decimal Price => base.Price + 4m;
+}
+
+class Mexican : Pizza
+{
+    public override string Title => $"{base.Title} Mexican";
+    public override decimal Price => base.Price + 3m;
+}
