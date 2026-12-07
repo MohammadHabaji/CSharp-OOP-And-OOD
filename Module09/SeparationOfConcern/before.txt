@@ -1,0 +1,79 @@
+var order = new Order("Mohammad", "123 main st.");
+
+order.AddItemToCart(new Product("soda", 1.99m, 3));
+order.AddItemToCart(new Product("ice-cream", 2.99m, 2));
+
+order.ShowCartDetail();
+
+order.Pay(11.95m);
+
+order.Ship();
+
+class Order
+{
+    public string? Customer { get; }
+    public string? Address { get; }
+
+    public List<Product> ShoppingCart { get; }
+
+    public Order(string? customer, string? address)
+    {
+        Customer = customer;
+        Address = address;
+        ShoppingCart = [];
+    }
+
+    public void AddItemToCart(Product item)
+    {
+        ShoppingCart.Add(item);
+    }
+
+    public void Pay(decimal amount)
+    {
+        var total = CalculateTotal();
+
+        if (amount != total)
+            throw new InvalidOperationException("Amount mismatch.");
+
+        Console.WriteLine("Payment done!");
+    }
+
+    public void Ship()
+    {
+        Console.WriteLine($"Thanks you '{Customer}', your order on its way to '{Address}'");
+    }
+
+    private decimal CalculateTotal()
+    {
+        decimal total = 0;
+        foreach (var item in ShoppingCart)
+        {
+            total += item.Price * item.Quantity;
+        }
+        return total;
+    }
+
+    public void ShowCartDetail()
+    {
+        foreach (var item in ShoppingCart)
+        {
+            Console.WriteLine($"Product: {item.Name} ........... ${item.Price} x {item.Quantity} ");
+        }
+        Console.WriteLine("-------------------");
+        Console.WriteLine($"Total: ${CalculateTotal()}");
+    }
+}
+
+public class Product
+{
+    public string? Name { get; }
+    public decimal Price { get; }
+    public int Quantity { get; }
+
+    public Product(string? name, decimal price, int quantity)
+    {
+        Name = name;
+        Price = price;
+        Quantity = quantity;
+    }
+}
