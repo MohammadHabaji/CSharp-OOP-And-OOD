@@ -1,0 +1,72 @@
+List<Question> questions = [
+    new Question
+    {
+        Title = "What are the four pillars of OOP?",
+        QuestionType = QuestionType.WH,
+        Mark = 8
+    },
+    new Question
+    {
+        Title = "Which of the following are value types?",
+        QuestionType = QuestionType.MULTIPLECHOICE,
+        Mark = 6,
+        Choices = new List<string>
+        {
+            "A: Integer",
+            "B: Array",
+            "C: Single",
+            "D: String",
+            "E: Long",
+        }
+    },
+    new Question
+    {
+        Title = "Earth is Bigger than sun?",
+        QuestionType = QuestionType.TRUEFALSE,
+        Mark = 4
+    }
+];
+
+foreach (var question in questions)
+{
+    question.Print();
+}
+
+class Question
+{
+    public string? Title { get; set; }
+
+    public int Mark { get; set; }
+
+    public QuestionType QuestionType { get; set; }
+
+    public List<string> Choices { get; set; } = new List<string>();
+
+    public void Print()
+    {
+        Console.WriteLine($"{Title} [{Mark}]");
+        switch (QuestionType)
+        {
+            case QuestionType.WH:
+                Console.WriteLine("  _____________________________");
+                Console.WriteLine("  _____________________________");
+                Console.WriteLine("  _____________________________");
+                break;
+            case QuestionType.TRUEFALSE:
+                Console.WriteLine("  1. T");
+                Console.WriteLine("  2. F");
+                break;
+            case QuestionType.MULTIPLECHOICE:
+                foreach (var choice in Choices)
+                    Console.WriteLine($"  {choice}");
+                break;
+        }
+    }
+}
+
+enum QuestionType
+{
+    WH,
+    TRUEFALSE,
+    MULTIPLECHOICE
+}
