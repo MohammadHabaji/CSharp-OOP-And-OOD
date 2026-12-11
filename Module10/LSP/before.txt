@@ -1,0 +1,84 @@
+var accounts = new List<Account>
+{
+    new CheckingAccount("Checking", 2000),
+    new SavingAccount("Saving", 2000),
+    new FixedDepositAccount("FD", 2000)
+};
+
+foreach (var account in accounts)
+{
+    Console.WriteLine($"Processing {account.Name}");
+
+    account.Deposit(100);   // OK for all
+
+    account.Withdraw(500);  // ❌ breaks for FixedDepositAccount
+}
+
+abstract class Account
+{
+    public string Name { get; }
+    public decimal Balance { get; protected set; }
+
+    protected Account(string name, decimal balance)
+    {
+        Name = name;
+        Balance = balance;
+    }
+
+    public abstract void Deposit(decimal amount);
+    public abstract void Withdraw(decimal amount);
+}
+
+class CheckingAccount : Account
+{
+    public CheckingAccount(string name, decimal balance)
+        : base(name, balance)
+    {
+    }
+
+    public override void Deposit(decimal amount)
+    {
+        Balance += amount;
+    }
+
+    public override void Withdraw(decimal amount)
+    {
+        Balance -= amount;
+    }
+}
+
+class SavingAccount : Account
+{
+    public SavingAccount(string name, decimal balance)
+        : base(name, balance)
+    {
+    }
+
+    public override void Deposit(decimal amount)
+    {
+        Balance += amount;
+    }
+
+    public override void Withdraw(decimal amount)
+    {
+        Balance -= amount;
+    }
+}
+
+class FixedDepositAccount : Account
+{
+    public FixedDepositAccount(string name, decimal balance)
+        : base(name, balance)
+    {
+    }
+
+    public override void Deposit(decimal amount)
+    {
+        Balance += amount;
+    }
+
+    public override void Withdraw(decimal amount)
+    {
+        throw new NotSupportedException($"Withdraw not supported for fixed deposit.");
+    }
+}
