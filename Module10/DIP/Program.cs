@@ -5,7 +5,6 @@ var service = new SalaryService(new EmailNotification());
 
 service.ProcessSalary(employee);
 
-// ─── Low-level modules ───────────────────────────────
 interface INotification
 {
     void Send(string message);
@@ -27,7 +26,6 @@ class SmsNotification: INotification
     }
 }
 
-// ─── High-level module ───────────────────────────────
 class SalaryService
 {
     public INotification Notification{get;}
