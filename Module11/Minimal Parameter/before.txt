@@ -1,0 +1,24 @@
+// ❌ Who can remember what order these go in?
+ProcessOrder("Mohammad A.", 3, 50.00m, true, "USD", "DISCOUNT10");
+
+void ProcessOrder(
+    string customerName,
+    int quantity,
+    decimal unitPrice,
+    bool applyDiscount,
+    string currency,
+    string couponCode)
+{
+    decimal total = quantity * unitPrice;
+
+    if (applyDiscount)
+        total = total - (total * 0.10m);
+
+    Console.WriteLine("----------------------------------------");
+    Console.WriteLine($"Customer : {customerName}");
+    Console.WriteLine($"Quantity : {quantity}");
+    Console.WriteLine($"Price    : {unitPrice:C2} {currency}");
+    Console.WriteLine($"Coupon   : {couponCode}");
+    Console.WriteLine($"Total    : {total:C2} {currency}");
+    Console.WriteLine("----------------------------------------");
+}
