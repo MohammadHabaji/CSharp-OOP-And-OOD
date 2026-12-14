@@ -1,0 +1,61 @@
+var order = new Order("Mohammad A.", 3, 50.00m);
+
+ProcessOrder(order);
+
+// ❌ Helper buried at the top — reader sees details before the big picture
+string BuildConfirmationMessage(Order order, decimal total)
+{
+    return
+        $"Dear {order.CustomerName},\n" +
+        $"Your order of {order.Quantity} items\n" +
+        $"has been placed for {total:C2}.";
+}
+
+// ❌ Discount logic randomly placed in the middle
+decimal ApplyDiscount(Order order, decimal total)
+{
+    if (order.Quantity > 5)
+        return total - (total * 0.10m);
+    return total;
+}
+
+// ❌ Main function is buried at the bottom
+void ProcessOrder(Order order)
+{
+    decimal total = order.Quantity * order.UnitPrice;
+    total = ApplyDiscount(order, total);
+    PrintReceipt(order, total);
+    SendConfirmation(order, total);
+}
+
+// ❌ Print logic randomly placed
+void PrintReceipt(Order order, decimal total)
+{
+    Console.WriteLine("----------------------------------------");
+    Console.WriteLine($"Customer : {order.CustomerName}");
+    Console.WriteLine($"Quantity : {order.Quantity}");
+    Console.WriteLine($"Price    : {order.UnitPrice:C2}");
+    Console.WriteLine($"Total    : {total:C2}");
+    Console.WriteLine("----------------------------------------");
+}
+
+// ❌ Confirmation sender scattered at the bottom
+void SendConfirmation(Order order, decimal total)
+{
+    var message = BuildConfirmationMessage(order, total);
+    Console.WriteLine(message);
+}
+
+class Order
+{
+    public string CustomerName { get; }
+    public int Quantity { get; }
+    public decimal UnitPrice { get; }
+
+    public Order(string customerName, int quantity, decimal unitPrice)
+    {
+        CustomerName = customerName;
+        Quantity = quantity;
+        UnitPrice = unitPrice;
+    }
+}
