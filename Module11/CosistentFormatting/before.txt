@@ -1,0 +1,24 @@
+var order=new Order("Mohammad H.",3,50.00m);
+processOrder(order);
+
+class Order{
+public string CustomerName{get;}
+    public int Quantity{get;}
+        public decimal UnitPrice{get;}
+public Order(string customerName,int quantity,decimal unitPrice){
+CustomerName=customerName;
+        Quantity=quantity;
+UnitPrice=unitPrice;
+}}
+
+void processOrder(Order order){
+decimal total=order.Quantity*order.UnitPrice;
+if(order.Quantity>5){
+total=total-(total*0.10m);}
+Console.WriteLine("----------------------------------------");
+    Console.WriteLine($"Customer : {order.CustomerName}");
+        Console.WriteLine($"Quantity : {order.Quantity}");
+Console.WriteLine($"Price    : {order.UnitPrice:C2}");
+Console.WriteLine($"Total    : {total:C2}");
+    Console.WriteLine("----------------------------------------");
+}
