@@ -1,0 +1,47 @@
+var order = new Order("Mohammad A.", 3, 50.00m);
+
+decimal total = CalculateTotal(order);
+
+Console.WriteLine($"Total: {total:C2}");
+Console.WriteLine($"Discount Applied: {order.DiscountApplied}"); // ❌ who changed this?
+Console.WriteLine($"Last Processed:   {order.LastProcessed}");   // ❌ who changed this?
+
+
+
+// ❌ Name says "Calculate" — but secretly does 3 other things
+decimal CalculateTotal(Order order)
+{
+    decimal total = order.Quantity * order.UnitPrice;
+
+    // ❌ Side effect 1 — modifies the order object
+    if (order.Quantity > 5)
+    {
+        total = total - (total * 0.10m);
+        order.DiscountApplied = true;   // ❌ hidden change
+    }
+
+    // ❌ Side effect 2 — stamps a timestamp
+    order.LastProcessed = DateTime.Now; // ❌ hidden change
+
+    // ❌ Side effect 3 — prints to console
+    Console.WriteLine($"Calculating total for {order.CustomerName}..."); // ❌ hidden output
+
+    return total;
+}
+class Order
+{
+    public string CustomerName { get; }
+    public int Quantity { get; }
+    public decimal UnitPrice { get; }
+
+    // ❌ These get secretly modified inside CalculateTotal
+    public bool DiscountApplied { get; set; }
+    public DateTime LastProcessed { get; set; }
+
+    public Order(string customerName, int quantity, decimal unitPrice)
+    {
+        CustomerName = customerName;
+        Quantity = quantity;
+        UnitPrice = unitPrice;
+    }
+}
