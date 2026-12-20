@@ -1,0 +1,52 @@
+var order = new Order("Mohammad H.", 3, 50.00m);
+
+// process the order
+Process(order);
+
+void Process(Order order)
+{
+    // calculate total by multiplying quantity by price
+    decimal total = order.Quantity * order.UnitPrice;
+
+    // check if customer gets a discount
+    // discount is 10% if quantity is more than 5
+    if (order.Quantity > 5)
+    {
+        // apply 10 percent discount
+        total = total - (total * 0.10m);
+    }
+
+    // print a line
+    Console.WriteLine("----------------------------------------");
+    // print customer name
+    Console.WriteLine($"Customer : {order.CustomerName}");
+    // print quantity
+    Console.WriteLine($"Quantity : {order.Quantity}");
+    // print unit price
+    Console.WriteLine($"Price    : {order.UnitPrice:C2}");
+    // print total
+    Console.WriteLine($"Total    : {total:C2}");
+    // print another line
+    Console.WriteLine("----------------------------------------");
+}
+
+class Order
+{
+    // customer name
+    public string CustomerName { get; }
+    // how many items
+    public int Quantity { get; }
+    // price per item
+    public decimal UnitPrice { get; }
+
+    // constructor to create order
+    public Order(string customerName, int quantity, decimal unitPrice)
+    {
+        // set the name
+        CustomerName = customerName;
+        // set the quantity
+        Quantity = quantity;
+        // set the price
+        UnitPrice = unitPrice;
+    }
+}
