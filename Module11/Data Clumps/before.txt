@@ -1,0 +1,30 @@
+// ❌ Same 4 address variables passed everywhere together
+SendPackage("Mohammad H.", "123 Main St", "Amman", "Jordan", "11180");
+
+void SendPackage(string customerName, string street, string city, string country, string zipCode)
+{
+    Console.WriteLine($"Sending package to:");
+    PrintLabel(customerName, street, city, country, zipCode);
+    SaveShipment(customerName, street, city, country, zipCode);
+}
+
+// ❌ Same clump travels here
+void PrintLabel(string customerName, string street, string city, string country, string zipCode)
+{
+    Console.WriteLine("----------------------------------------");
+    Console.WriteLine($"  To : {customerName}");
+    Console.WriteLine($"  {street}");
+    Console.WriteLine($"  {city}, {country} {zipCode}");
+    Console.WriteLine("----------------------------------------");
+}
+
+// ❌ And here
+void SaveShipment(string customerName, string street, string city, string country, string zipCode)
+{
+    // save to database...
+    Console.WriteLine(
+        $"Saved: {customerName} | " +
+        $"{street}, {city}, {country} {zipCode}"
+    );
+}
+
