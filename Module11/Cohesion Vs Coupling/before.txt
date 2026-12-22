@@ -1,0 +1,67 @@
+var order = new Order("Mohammad H.", 3, 50.00m);
+
+OrderManager manager = new OrderManager();
+manager.ProcessOrder(order);
+
+// ─── Model ───────────────────────────────────────────
+class Order
+{
+    public string  CustomerName { get; }
+    public int     Quantity     { get; }
+    public decimal UnitPrice    { get; }
+    public Order(string customerName, int quantity, decimal unitPrice)
+    {
+        CustomerName = customerName;
+        Quantity     = quantity;
+        UnitPrice    = unitPrice;
+    }
+}
+
+class OrderManager
+{
+    // ❌ Directly creates its own dependencies — High Coupling
+    private EmailSender    _emailSender    = new EmailSender();
+    private ReceiptPrinter _receiptPrinter = new ReceiptPrinter();
+    public void ProcessOrder(Order order)
+    {
+        // ❌ Responsibility 1 — Calculation (belongs elsewhere)
+        decimal total = order.Quantity * order.UnitPrice;
+
+        // ❌ Responsibility 2 — Discount logic (belongs elsewhere)
+        if (order.Quantity > 5)
+            total = total - (total * 0.10m);
+
+        // ❌ Responsibility 3 — Printing (belongs to ReceiptPrinter)
+        _receiptPrinter.Print(order, total);
+
+        // ❌ Responsibility 4 — Notification (belongs to EmailSender)
+        _emailSender.Send(order.CustomerName, total);
+    }
+}
+
+class ReceiptPrinter
+{
+    // ❌ Also does calculation — duplicated logic
+    public void Print(Order order, decimal total)
+    {
+        decimal tax = total * 0.15m; // ❌ tax logic here too?
+
+        Console.WriteLine("----------------------------------------");
+        Console.WriteLine($"Customer : {order.CustomerName}");
+        Console.WriteLine($"Quantity : {order.Quantity}");
+        Console.WriteLine($"Price    : {order.UnitPrice:C2}");
+        Console.WriteLine($"Tax      : {tax:C2}");
+        Console.WriteLine($"Total    : {total:C2}");
+        Console.WriteLine("----------------------------------------");
+    }
+}
+
+class EmailSender
+{
+    // ❌ Also formats the message AND sends — two jobs
+    public void Send(string customerName, decimal total)
+    {
+        string message = $"Dear {customerName}, your total is {total:C2}";
+        Console.WriteLine($"Email: {message}");
+    }
+}
