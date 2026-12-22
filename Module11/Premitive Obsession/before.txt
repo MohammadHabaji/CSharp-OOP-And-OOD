@@ -1,0 +1,30 @@
+// ❌ What stops anyone from passing a wrong email?
+// ❌ Compiler won't complain — it's just a string
+var shipment = new Shipment("Mohammad H.", "Mohammad-not-an-email");
+
+SendPackage(shipment);
+
+void SendPackage(Shipment shipment)
+{
+    // ❌ Validation scattered here — not where data lives
+    if (string.IsNullOrWhiteSpace(shipment.Email) || !shipment.Email.Contains("@"))
+    {
+        Console.WriteLine("Invalid email.");
+        return;
+    }
+    
+    Console.WriteLine("Package sent successfully.");
+}
+
+class Shipment
+{
+    public string CustomerName { get; }
+    public string Email { get; }
+
+    public Shipment(string customerName, string email)
+    {
+        // ❌ No rules — any string accepted
+        CustomerName = customerName;
+        Email = email;
+    }
+}
